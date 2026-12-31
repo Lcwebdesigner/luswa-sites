@@ -23,6 +23,17 @@
   </header>
   <p id="message" role="status">Loading…</p>
   <main id="edit" hidden>
+    <div class="pages">
+      <label for="page">Page</label>
+      <select id="page"></select>
+      <div class="page-actions">
+        <button id="page-add" type="button">Add page</button>
+        <button id="page-rename" type="button">Rename</button>
+        <button id="page-up" type="button" aria-label="Move page earlier in menu">←</button>
+        <button id="page-down" type="button" aria-label="Move page later in menu">→</button>
+        <button id="page-delete" type="button">Delete page</button>
+      </div>
+    </div>
     <fieldset>
       <legend>Colour</legend>
       <div id="palettes" class="palettes"></div>

@@ -34,3 +34,17 @@ fieldset { border: 0; min-width: 0; }
 .preview { margin: 0.5rem; border: 1px solid var(--line); background: #fff; overflow: hidden; }
 .preview a { pointer-events: none; }
 .preview.desktop .site { width: 1000px; }
+
+.pages { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; }
+.pages label { font-size: 0.85rem; font-weight: 700; }
+.pages select { display: block; width: 100%; padding: 0.6rem; margin-block: 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.photo { margin-top: 0.8rem; }
+.photo > b { display: block; font-size: 0.85rem; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block: 0.4rem; }
+.thumbs figure { width: 6.5rem; }
+.thumbs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.thumbs button { width: 100%; margin-top: 0.3rem; font-size: 0.8rem; }
+.photo input[type="file"] { display: none; }
+.photo label.pick { display: inline-block; margin-top: 0.3rem; padding: 0.5rem 0.8rem; border: 1px dashed var(--brand); border-radius: 8px; cursor: pointer; }
+.preview header a[data-page] { pointer-events: auto; }

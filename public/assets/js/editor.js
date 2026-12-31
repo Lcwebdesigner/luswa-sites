@@ -1,9 +1,17 @@
 import { supabase } from './supabase.js';
-import { renderPage, defaultSections, cleanSections, PALETTES, SECTION_TYPES, FIELDS, MAX_SECTIONS, MAX_ITEMS } from '/shared/render.js';
+import { renderPage, defaultSections, cleanSections, imagesIn, imageUrl, IMAGE_SECTIONS, PALETTES, SECTION_TYPES, FIELDS, MAX_SECTIONS, MAX_ITEMS, MAX_PHOTOS } from '/shared/render.js';
+import { preparePhoto } from './photo.js';
 
 const $ = (id) => document.getElementById(id);
 const saveButton = $('save');
-let website, style, pageId, sections;
+const MAX_PAGES = 5;
+const bucket = () => supabase.storage.from('site-images');
+let website, style, userId, sections;
+let pages = []; // home page first
+let current;
+let deletedPages = [];
+let saving = false;
+const seenImages = new Set();
 let changes = 0;
 let savedChanges = 0;
 
@@ -19,7 +27,7 @@ function check({ data, error }) {
 
 function changed() {
   changes += 1;
-  saveButton.disabled = false;
+  saveButton.disabled = saving;
   show('Unsaved changes.');
 }
 
@@ -36,6 +44,50 @@ function field(object, key, label, max, long) {
   if (long) input.rows = 5;
   input.addEventListener('input', () => { object[key] = input.value; changed(); });
   return el('label', {}, label, input);
+}
+
+async function upload(files, room, use) {
+  const chosen = [...files].slice(0, room);
+  try {
+    for (const [i, file] of chosen.entries()) {
+      show(`Uploading photo ${i + 1} of ${chosen.length}…`);
+      const path = `${userId}/${crypto.randomUUID()}.jpg`;
+      const { error } = await bucket().upload(path, await preparePhoto(file), { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) {
+        throw new Error(/row-level security|policy/i.test(error.message)
+          ? 'Upload refused. The free plan allows 40 photos: remove some and tap Save.' : error.message);
+      }
+      seenImages.add(path);
+      use(path);
+      redraw();
+    }
+  } catch (error) {
+    show(error.message || 'Could not upload. Please try again.', true);
+  }
+}
+
+function picker(text, multiple, onFiles) {
+  const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple });
+  input.addEventListener('change', () => { onFiles([...input.files]); input.value = ''; });
+  return el('label', { className: 'pick' }, text, input);
+}
+
+const thumb = (path, onRemove) => el('figure', {},
+  el('img', { src: imageUrl(path), alt: 'Uploaded photo' }), button('Remove', onRemove));
+
+function photoField(object, label) {
+  const node = el('div', { className: 'photo' }, el('b', { textContent: label }));
+  if (object.image) node.append(el('div', { className: 'thumbs' }, thumb(object.image, () => { object.image = ''; redraw(); })));
+  node.append(picker(object.image ? 'Change photo' : 'Add photo', false, (files) => upload(files, 1, (path) => { object.image = path; })));
+  return node;
+}
+
+function galleryField(section) {
+  const node = el('div', { className: 'photo' }, el('b', { textContent: `Photos (${section.images.length} of ${MAX_PHOTOS})` }),
+    el('div', { className: 'thumbs' }, ...section.images.map((path, i) => thumb(path, () => { section.images.splice(i, 1); redraw(); }))));
+  const room = MAX_PHOTOS - section.images.length;
+  if (room > 0) node.append(picker('Add photos', true, (files) => upload(files, room, (path) => { section.images.push(path); })));
+  return node;
 }
 
 function redraw() {
@@ -63,11 +115,13 @@ function block(section, index) {
     section.items.forEach((item, i) => node.append(el('div', { className: 'item' },
       field(item, 'title', `Item ${i + 1} name`, 80),
       field(item, 'text', 'Details or price', 300),
+      photoField(item, 'Item photo'),
       button('Remove item', () => { section.items.splice(i, 1); redraw(); }, { className: 'small' }))));
-    node.append(button('Add item', () => { section.items.push({ title: '', text: '' }); redraw(); },
+    node.append(button('Add item', () => { section.items.push({ title: '', text: '', image: '' }); redraw(); },
       { className: 'small', disabled: section.items.length >= MAX_ITEMS }));
   }
-  if (section.type === 'gallery') node.append(el('p', { className: 'note', textContent: 'Photo upload arrives in the next update.' }));
+  if (IMAGE_SECTIONS.includes(section.type)) node.append(photoField(section, section.type === 'hero' ? 'Background photo' : 'Photo'));
+  if (section.type === 'gallery') node.append(galleryField(section));
   return node;
 }
 
@@ -84,6 +138,74 @@ function drawPalettes() {
   }, { className: `swatch w-${name}`, ariaLabel: `${name} colour`, ariaPressed: String(website.palette === name) })));
 }
 
+function drawPages() {
+  const index = pages.indexOf(current);
+  $('page').replaceChildren(...pages.map((p, i) => new Option(p.title, i, false, p === current)));
+  $('page-add').disabled = pages.length >= MAX_PAGES;
+  $('page-up').disabled = index <= 1;
+  $('page-down').disabled = index === 0 || index === pages.length - 1;
+  $('page-delete').disabled = index === 0;
+}
+
+function openPage(page) {
+  current = page;
+  sections = page.sections;
+  drawPages();
+  drawSections();
+}
+
+function askName(question, start = '') {
+  return (prompt(question, start) || '').trim().slice(0, 60);
+}
+
+function newSlug(title) {
+  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36) || 'page';
+  let slug = base;
+  for (let n = 2; pages.some((p) => p.slug === slug); n += 1) slug = `${base}-${n}`;
+  return slug;
+}
+
+function movePage(step) {
+  const index = pages.indexOf(current);
+  pages.splice(index, 1);
+  pages.splice(index + step, 0, current);
+  changed();
+  drawPages();
+}
+
+$('page').addEventListener('change', () => openPage(pages[$('page').value]));
+$('page-add').addEventListener('click', () => {
+  const title = askName('Name of the new page (for example: Services)');
+  if (!title || pages.length >= MAX_PAGES) return;
+  const page = { slug: newSlug(title), title, sections: cleanSections([{ type: 'text', title }]) };
+  pages.push(page);
+  changed();
+  openPage(page);
+});
+$('page-rename').addEventListener('click', () => {
+  const title = askName('Page name in the menu', current.title);
+  if (!title) return;
+  current.title = title;
+  changed();
+  drawPages();
+});
+$('page-up').addEventListener('click', () => movePage(-1));
+$('page-down').addEventListener('click', () => movePage(1));
+$('page-delete').addEventListener('click', () => {
+  if (!confirm(`Delete the page "${current.title}"? This happens when you tap Save.`)) return;
+  if (current.id) deletedPages.push(current.id);
+  pages.splice(pages.indexOf(current), 1);
+  changed();
+  openPage(pages[0]);
+});
+$('preview').addEventListener('click', (event) => {
+  const target = event.target.closest('a');
+  if (!target) return;
+  event.preventDefault();
+  const page = pages.find((p) => p.slug === target.dataset.page);
+  if (page) { openPage(page); setView($('preview').classList.contains('desktop') ? 'desktop' : 'phone'); }
+});
+
 function setView(view) {
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
   const preview = $('preview');
@@ -92,32 +214,57 @@ function setView(view) {
   if (view === 'edit') return;
   preview.className = `preview ${view}`;
   preview.innerHTML = renderPage({ // escaped by renderPage
-    name: website.name, category: website.category_id, style, palette: website.palette, sections,
+    name: website.name, category: website.category_id, style, palette: website.palette, sections, pages, current: current.slug,
   });
   // Shrink the 1000px desktop layout to fit the screen.
   const site = preview.firstElementChild;
   if (view === 'desktop') site.style.zoom = Math.min(1, preview.clientWidth / 1000);
 }
 
+// Delete photos that no page uses any more. Recent uploads from another tab are left alone.
+async function removeUnusedPhotos() {
+  const { data } = await bucket().list(userId, { limit: 100 });
+  if (!data) return;
+  const used = new Set(pages.flatMap((p) => imagesIn(p.sections)));
+  const unused = data
+    .map((file) => ({ path: `${userId}/${file.name}`, age: Date.now() - new Date(file.created_at) }))
+    .filter(({ path, age }) => !used.has(path) && (seenImages.has(path) || age > 86400000))
+    .map(({ path }) => path);
+  if (unused.length) await bucket().remove(unused);
+}
+
 async function save() {
+  saving = true;
   saveButton.disabled = true;
   show('Saving…');
   const version = changes;
   try {
-    const clean = cleanSections(sections);
-    if (pageId) {
-      check(await supabase.from('website_pages').update({ sections: clean }).eq('id', pageId).select('id').single());
-    } else {
-      pageId = check(await supabase.from('website_pages')
-        .insert({ website_id: website.id, sections: clean }).select('id').single()).id;
+    // Deletions go first so they free room for new pages.
+    for (const id of [...deletedPages]) {
+      check(await supabase.from('website_pages').delete().eq('id', id));
+      deletedPages = deletedPages.filter((other) => other !== id);
+    }
+    for (const [index, page] of [...pages].entries()) {
+      const values = { title: page.title, sections: cleanSections(page.sections), sort_order: index };
+      if (page.id) {
+        check(await supabase.from('website_pages').update(values).eq('id', page.id).select('id').single());
+      } else {
+        page.id = check(await supabase.from('website_pages')
+          .insert({ website_id: website.id, slug: page.slug, ...values }).select('id').single()).id;
+      }
     }
     check(await supabase.from('websites').update({ palette: website.palette }).eq('id', website.id).select('id').single());
     savedChanges = version;
-    if (changes === version) show('Saved.');
-    else { saveButton.disabled = false; show('Unsaved changes.'); }
+    if (changes === version) {
+      show('Saved.');
+      await removeUnusedPhotos().catch(() => {}); // a failed tidy-up must not fail the save
+    }
   } catch (error) {
-    saveButton.disabled = false;
     show(error.message || 'Could not save. Please try again.', true);
+  } finally {
+    saving = false;
+    saveButton.disabled = changes === savedChanges;
+    if (changes !== savedChanges && !$('message').classList.contains('error')) show('Unsaved changes.');
   }
 }
 
@@ -141,17 +288,21 @@ async function start() {
   if (!website.template_id) { location.replace('/templates'); return; }
   style = website.template_id.endsWith('-bold') ? 'bold' : 'classic';
 
-  const page = check(await supabase.from('website_pages')
-    .select('id, sections').eq('website_id', website.id).eq('slug', ''))[0];
-  pageId = page?.id;
-  sections = page ? cleanSections(page.sections) : defaultSections(website.name, website.category_id);
+  userId = session.user.id;
+  const rows = check(await supabase.from('website_pages')
+    .select('id, slug, title, sections').eq('website_id', website.id).order('sort_order'));
+  pages = rows.map((row) => ({ ...row, sections: cleanSections(row.sections) }));
+  const hasHome = pages.some((p) => p.slug === '');
+  if (!hasHome) pages.unshift({ slug: '', title: 'Home', sections: defaultSections(website.name, website.category_id) });
+  pages.sort((a, b) => Number(b.slug === '') - Number(a.slug === ''));
+  pages.forEach((p) => imagesIn(p.sections).forEach((path) => seenImages.add(path)));
 
   Object.entries(SECTION_TYPES).forEach(([value, text]) => $('new-type').add(new Option(text, value)));
   drawPalettes();
-  drawSections();
+  openPage(pages[0]);
   $('edit').hidden = false;
-  saveButton.disabled = Boolean(page);
-  show(page ? '' : 'Replace the sample text with your own, then tap Save.');
+  saveButton.disabled = hasHome;
+  show(hasHome ? '' : 'Replace the sample text with your own, then tap Save.');
 }
 
 start().catch((error) => show(error.message || 'Could not connect. Please reload.', true));

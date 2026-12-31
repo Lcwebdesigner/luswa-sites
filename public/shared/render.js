@@ -1,5 +1,6 @@
 // Turns website content into safe HTML. All text is escaped and links are checked.
 import { CONTENT } from './templates.js';
+import { SUPABASE_URL } from '../assets/js/config.js';
 
 const STYLES = ['classic', 'bold'];
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -15,6 +16,19 @@ export const FIELDS = {
 };
 export const MAX_SECTIONS = 20;
 export const MAX_ITEMS = 24;
+export const MAX_PHOTOS = 12;
+export const IMAGE_SECTIONS = ['hero', 'text'];
+
+const IMAGE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
+const cleanImage = (path) => (typeof path === 'string' && IMAGE_PATH.test(path) ? path : '');
+export const imageUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/site-images/${path}`;
+const img = (path, alt, extra = '') => `<img ${extra} src="${escapeHtml(imageUrl(path))}" alt="${escapeHtml(alt || '')}" loading="lazy">`;
+
+export function imagesIn(sections) {
+  return cleanSections(sections)
+    .flatMap((s) => [s.image, ...(s.images || []), ...(s.items || []).map((i) => i.image)])
+    .filter(Boolean);
+}
 
 export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ENTITIES[char]);
@@ -41,10 +55,14 @@ export function cleanSections(sections) {
     .map((s) => {
       const clean = { type: s.type };
       for (const [key, , max] of FIELDS[s.type]) clean[key] = clip(s[key], max);
+      if (IMAGE_SECTIONS.includes(s.type)) clean.image = cleanImage(s.image);
+      if (s.type === 'gallery') {
+        clean.images = (Array.isArray(s.images) ? s.images : []).map(cleanImage).filter(Boolean).slice(0, MAX_PHOTOS);
+      }
       if (s.type === 'list') {
         clean.items = (Array.isArray(s.items) ? s.items : [])
           .slice(0, MAX_ITEMS)
-          .map((item) => ({ title: clip(item?.title, 80), text: clip(item?.text, 300) }));
+          .map((item) => ({ title: clip(item?.title, 80), text: clip(item?.text, 300), image: cleanImage(item?.image) }));
       }
       return clean;
     });
@@ -63,35 +81,59 @@ export function defaultSections(name, category) {
   ]);
 }
 
+const EMAIL = /^[^\s@<>"'?]+@[^\s@<>"'?]+\.[^\s@<>"'?]+$/;
+const link = (href, text, cls = '') => `<a class="${cls}" href="${escapeHtml(href)}" rel="noopener nofollow">${escapeHtml(text)}</a>`;
+
+function renderContact(s) {
+  const e = escapeHtml;
+  const phone = /^\+?[0-9 ]{9,16}$/.test(s.phone.trim()) ? s.phone.trim() : '';
+  const rows = [
+    s.phone && ['Phone', phone ? link(`tel:${phone.replace(/ /g, '')}`, s.phone) : e(s.phone)],
+    s.email && ['Email', EMAIL.test(s.email.trim()) ? link(`mailto:${s.email.trim()}`, s.email) : e(s.email)],
+    s.location && ['Location', e(s.location)],
+  ].filter(Boolean).map(([label, value]) => `<div><small>${label}</small><p>${value}</p></div>`).join('');
+  const chat = phone ? link(safeLink(phone), 'Chat on WhatsApp', 's-button') : '';
+  return `<div class="s-contact">${rows}</div>${chat}`;
+}
+
 function renderSection(s) {
   const e = escapeHtml;
   const title = s.title ? `<h2>${e(s.title)}</h2>` : '';
   if (s.type === 'hero') {
-    const link = safeLink(s.link);
+    const href = safeLink(s.link);
     const button = !s.button ? ''
-      : link ? `<a class="s-button" href="${e(link)}" rel="noopener nofollow">${e(s.button)}</a>`
-        : `<em class="s-button">${e(s.button)}</em>`;
-    return `<div class="s-hero"><h1>${e(s.title)}</h1><p>${e(s.text)}</p>${button}</div>`;
+      : href ? link(href, s.button, 's-button') : `<em class="s-button">${e(s.button)}</em>`;
+    const photo = s.image ? img(s.image, '', 'class="s-cover"') : '';
+    return `<div class="s-hero${photo ? ' has-photo' : ''}">${photo}<div class="s-hero-text"><h1>${e(s.title)}</h1><p>${e(s.text)}</p>${button}</div></div>`;
   }
-  if (s.type === 'text') return `<section>${title}<p class="s-body">${e(s.body)}</p></section>`;
+  if (s.type === 'text') {
+    const photo = s.image ? img(s.image, s.title) : '';
+    return `<section><div class="s-split${photo ? ' has-photo' : ''}"><div>${title}<p class="s-body">${e(s.body)}</p></div>${photo}</div></section>`;
+  }
   if (s.type === 'list') {
-    const items = s.items.map((i) => `<li><h3>${e(i.title)}</h3><p>${e(i.text)}</p></li>`).join('');
-    return `<section>${title}<ul class="s-items">${items}</ul></section>`;
+    const items = s.items.map((i) => `<li>${i.image ? img(i.image, i.title) : ''}<div><h3>${e(i.title)}</h3><p>${e(i.text)}</p></div></li>`).join('');
+    return `<section class="s-alt">${title}<ul class="s-items">${items}</ul></section>`;
   }
-  if (s.type === 'gallery') return `<section>${title}<div class="s-gallery"><i></i><i></i><i></i><i></i></div></section>`;
-  const lines = [s.phone, s.email, s.location].filter(Boolean).map((line) => `<p>${e(line)}</p>`).join('');
-  return `<section>${title}${lines}</section>`;
+  if (s.type === 'gallery') {
+    const photos = s.images.length ? s.images.map((path) => img(path, s.title)).join('') : '<i></i><i></i><i></i><i></i>';
+    return `<section>${title}<div class="s-gallery">${photos}</div></section>`;
+  }
+  return `<section class="s-alt">${title}${renderContact(s)}</section>`;
 }
 
-export function renderPage({ name, category, style, palette, sections }) {
+export function renderPage({ name, category, style, palette, sections, pages = [], current = '' }) {
+  const e = escapeHtml;
   const clean = cleanSections(sections);
   const look = STYLES.includes(style) ? style : 'classic';
   const colour = PALETTES.includes(palette) ? palette : 'default';
-  const nav = clean.filter((s) => s.type !== 'hero' && s.title).map((s) => escapeHtml(s.title)).join(' · ');
+  // With several pages the menu links to them. With one page it lists the sections.
+  const menu = pages.length > 1
+    ? pages.map((p) => `<a href="/${e(p.slug)}" data-page="${e(p.slug)}"${p.slug === current ? ' aria-current="page"' : ''}>${e(p.title)}</a>`).join('')
+    : clean.filter((s) => s.type !== 'hero' && s.title).map((s) => `<span>${e(s.title)}</span>`).join('');
   return `<div class="site s-${look} c-${knownCategory(category)} p-${colour}">
-    <header><b>${escapeHtml(name)}</b><span>${nav}</span></header>
+    <header><b>${e(name)}</b><nav>${menu}</nav></header>
     ${clean.map(renderSection).join('')}
-    <footer>© ${escapeHtml(name)}</footer>
+    <footer><b>${e(name)}</b><p>© ${new Date().getFullYear()} ${e(name)}</p></footer>
   </div>`;
 }
 
