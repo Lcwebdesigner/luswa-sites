@@ -1,3 +1,4 @@
+.card .next { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--ink); }
 fieldset { border: 0; margin-top: 0.8rem; min-width: 0; }
 legend { font-weight: 700; margin-bottom: 0.5rem; }
 .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }

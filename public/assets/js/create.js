@@ -40,6 +40,7 @@ async function loadWebsite() {
     .limit(1));
   website = rows[0] || null;
   if (!website) return;
+  document.getElementById('next').hidden = false;
   form.elements.name.value = website.name;
   form.elements.category.value = website.category_id;
   button.textContent = 'Save changes';
@@ -62,7 +63,7 @@ form.addEventListener('submit', async (event) => {
     } else {
       check(await supabase.rpc('create_website', { p_name: name, p_category: category }));
       await loadWebsite();
-      show('Website created and saved as a draft. Templates come next.');
+      show('Website created and saved as a draft. Now choose a template.');
     }
   } catch (error) {
     show(error.message || 'Something went wrong. Please try again.', true);

@@ -4,7 +4,7 @@ A website builder and hosting platform. Main domain: webbuilder.luswaclinton.onl
 
 ## Status
 
-Phase 4: website category selection.
+Phase 5: template gallery.
 
 ## Structure
 

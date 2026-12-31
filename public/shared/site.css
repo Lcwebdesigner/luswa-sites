@@ -1,0 +1,36 @@
+/* Styles for customer websites. Everything is scoped to .site */
+.site { --main: #0f3d3e; --pop: #ffb238; --soft: #f2f7f5; background: #fff; color: #1b2423; line-height: 1.6; text-align: left; container-type: inline-size; }
+.site.c-portfolio { --main: #222438; --pop: #ff7a59; --soft: #f4f3f8; }
+.site.c-blog { --main: #5a2a4f; --pop: #f4c95d; --soft: #faf4f8; }
+.site.c-store { --main: #14532d; --pop: #facc15; --soft: #f1f8f3; }
+.site.c-restaurant { --main: #7c2d12; --pop: #fdba74; --soft: #fdf6f0; }
+.site.c-education { --main: #173f7a; --pop: #7dd3fc; --soft: #f1f6fd; }
+.site.c-personal { --main: #3f3a6b; --pop: #a7f3d0; --soft: #f5f4fc; }
+.site header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 1rem 1.25rem; font-size: 0.85rem; }
+.site header b { color: var(--main); font-size: 1.05rem; }
+.site section { padding: 1.75rem 1.25rem; }
+.site h2 { margin-bottom: 0.8rem; font-size: 1.4rem; color: var(--main); }
+.site h3 { font-size: 1rem; }
+.site h1 { font-size: 2.2rem; color: inherit; overflow-wrap: anywhere; }
+.s-hero { padding: 3rem 1.25rem; }
+.s-hero em { display: inline-block; margin-top: 1rem; padding: 0.65rem 1.1rem; font-style: normal; font-weight: 700; background: var(--pop); color: #1b2423; border-radius: 8px; }
+.s-items { list-style: none; display: grid; gap: 0.8rem; }
+.s-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+.s-gallery i { aspect-ratio: 4 / 3; border-radius: 8px; background: linear-gradient(135deg, var(--soft), var(--pop)); }
+.site footer { padding: 1.25rem; background: var(--main); color: #fff; font-size: 0.85rem; }
+
+.s-classic .s-hero { background: var(--main); color: #fff; }
+.s-classic .s-items li { padding: 1rem; border: 1px solid #e1e8e6; border-radius: 12px; }
+
+.s-bold { font-family: Georgia, "Times New Roman", serif; }
+.s-bold .s-hero { background: var(--soft); color: var(--main); text-align: center; border-bottom: 8px solid var(--pop); }
+.s-bold .s-hero h1 { font-size: 2.8rem; }
+.s-bold .s-hero em { border-radius: 99px; }
+.s-bold h2 { text-align: center; }
+.s-bold .s-items li { padding: 0.9rem 0; border-bottom: 2px solid var(--pop); }
+.s-bold .s-gallery i { border-radius: 50%; aspect-ratio: 1; }
+
+@container (min-width: 600px) {
+  .s-items { grid-template-columns: repeat(3, 1fr); }
+  .s-gallery { grid-template-columns: repeat(4, 1fr); }
+}
