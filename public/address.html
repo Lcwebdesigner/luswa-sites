@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Web address — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <link rel="stylesheet" href="/assets/css/address.css">
+  <script type="module" src="/assets/js/address.js"></script>
+</head>
+<body class="auth">
+  <main class="card">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>Luswa Sites</span></a>
+    <h1>Your web address</h1>
+    <p id="current" class="current" hidden></p>
+    <p id="message" class="message" role="status">Loading…</p>
+    <form id="form" method="post" hidden>
+      <label for="label">Name</label>
+      <input id="label" name="label" type="text" minlength="3" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" required>
+      <label for="root">Ending</label>
+      <select id="root" name="root"></select>
+      <p id="full" class="current"></p>
+      <button id="check" class="btn secondary" type="button">Check availability</button>
+      <button id="reserve" class="btn" type="submit">Reserve this address</button>
+    </form>
+    <p class="links"><a href="/templates">Templates</a><a href="/create">My website</a></p>
+  </main>
+</body>
+</html>

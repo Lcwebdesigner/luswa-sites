@@ -61,6 +61,7 @@ async function use(template) {
       .select('id')
       .single());
     website.template_id = template.id;
+    document.getElementById('address-link').hidden = false;
     list.replaceChildren(...templates.map(card));
     show(`${template.name} selected. Editing comes in a later step.`);
   } catch (error) {
@@ -94,6 +95,7 @@ async function start() {
     .eq('category_id', website.category_id)
     .order('sort_order'));
   list.replaceChildren(...templates.map(card));
+  document.getElementById('address-link').hidden = !website.template_id;
   show(templates.length ? `Designs for ${website.name}` : 'No templates are available yet.');
 }
 
