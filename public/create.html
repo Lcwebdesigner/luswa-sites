@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My website — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <link rel="stylesheet" href="/assets/css/create.css">
+  <script type="module" src="/assets/js/create.js"></script>
+</head>
+<body class="auth">
+  <main class="card">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>Luswa Sites</span></a>
+    <h1>My website</h1>
+    <p id="message" class="message" role="status">Loading…</p>
+    <form id="form" method="post" hidden>
+      <fieldset>
+        <legend>What kind of website?</legend>
+        <div id="categories" class="choices"></div>
+      </fieldset>
+      <label for="name">Website name</label>
+      <input id="name" name="name" type="text" minlength="2" maxlength="60" placeholder="e.g. Amani Bakery" required>
+      <button class="btn" type="submit">Create website</button>
+    </form>
+    <p class="links"><a href="/account">My account</a></p>
+  </main>
+</body>
+</html>
