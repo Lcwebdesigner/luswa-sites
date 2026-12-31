@@ -4,11 +4,12 @@ A website builder and hosting platform. Main domain: webbuilder.luswaclinton.onl
 
 ## Status
 
-Phase 2: landing page and branding.
+Phase 3: authentication.
 
 ## Structure
 
 - `public/` – files served to visitors
+- `supabase/migrations/` – SQL to run in the Supabase SQL Editor, in number order
 - `vercel.json` – Vercel settings and security headers
 
 Never commit passwords or secret keys.

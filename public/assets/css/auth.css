@@ -1,0 +1,14 @@
+body.auth { background: var(--tint); min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; }
+.card { width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; }
+.card h1 { font-size: 1.6rem; margin-block: 1.2rem 0.5rem; }
+.card label { display: block; font-weight: 700; margin-block: 0.8rem 0.3rem; }
+.card input { width: 100%; font: inherit; padding: 0.75rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; }
+.card input[readonly] { background: var(--tint); color: var(--muted); }
+.card .btn { margin-top: 1.2rem; }
+.card .btn:disabled { opacity: 0.6; cursor: wait; }
+.message { color: var(--muted); overflow-wrap: anywhere; }
+.message:empty { display: none; }
+.message.error { color: #a32020; }
+.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem; margin-top: 1.2rem; }
+.link-btn { border: 0; background: none; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+[hidden] { display: none !important; }

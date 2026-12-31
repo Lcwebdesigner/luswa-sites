@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Log in — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <script type="module" src="/assets/js/auth.js"></script>
+</head>
+<body class="auth" data-page="login">
+  <main class="card">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>Luswa Sites</span></a>
+    <h1>Log in</h1>
+    <p id="message" class="message" role="status">Loading…</p>
+    <form id="form" method="post">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit" disabled>Log in</button>
+    </form>
+    <p class="links"><a href="/forgot-password">Forgot password?</a><a href="/signup">Create an account</a></p>
+  </main>
+</body>
+</html>
