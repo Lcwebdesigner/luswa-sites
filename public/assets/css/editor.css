@@ -1,0 +1,36 @@
+body.editor { background: var(--tint); }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem; background: #fff; border-bottom: 1px solid var(--line); }
+.editor button, .editor select, .editor input, .editor textarea { font: inherit; }
+.editor button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 0.5rem 0.7rem; cursor: pointer; }
+.editor button:disabled { opacity: 0.45; }
+.tabs button[aria-pressed="true"] { background: var(--tint); border-color: var(--brand); font-weight: 700; }
+#save { background: var(--brand); color: #fff; font-weight: 700; }
+#message { padding: 0.5rem 1rem; color: var(--muted); }
+#message:empty { display: none; }
+#message.error { color: #a32020; }
+#edit { max-width: 640px; margin-inline: auto; padding: 0.75rem 0.75rem 3rem; }
+fieldset { border: 0; min-width: 0; }
+.palettes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.4rem 1rem; }
+.editor .swatch { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.editor .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.editor .swatch.w-default { background: conic-gradient(#222438, #ff7a59, #0f3d3e, #222438); }
+.editor .swatch.w-green { background: #14532d; }
+.editor .swatch.w-blue { background: #173f7a; }
+.editor .swatch.w-red { background: #8b1e2d; }
+.editor .swatch.w-purple { background: #4c2a7a; }
+.editor .swatch.w-black { background: #171717; }
+.editor .swatch.w-gold { background: #f5c542; }
+.editor .swatch.w-teal { background: #0f5e63; }
+.block { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem; margin-bottom: 0.8rem; }
+.block-head { display: flex; align-items: center; gap: 0.35rem; }
+.block-head b { flex: 1; min-width: 0; }
+.block label { display: block; font-size: 0.85rem; font-weight: 700; margin-top: 0.7rem; }
+.block input, .block textarea { display: block; width: 100%; margin-top: 0.2rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 8px; }
+.item { border-left: 3px solid var(--accent); padding-left: 0.7rem; margin-top: 0.8rem; }
+.editor .small { margin-top: 0.5rem; font-size: 0.85rem; }
+.note { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+.add { display: flex; gap: 0.5rem; }
+.add select { flex: 1; min-width: 0; padding: 0.5rem; border-radius: 8px; border: 1px solid var(--line); }
+.preview { margin: 0.5rem; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+.preview a { pointer-events: none; }
+.preview.desktop .site { width: 1000px; }

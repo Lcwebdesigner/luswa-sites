@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Edit website — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/shared/site.css">
+  <link rel="stylesheet" href="/assets/css/editor.css">
+  <script type="module" src="/assets/js/editor.js"></script>
+</head>
+<body class="editor">
+  <header class="bar">
+    <a href="/create">Back</a>
+    <div class="tabs" role="group" aria-label="View">
+      <button type="button" data-view="edit" aria-pressed="true">Edit</button>
+      <button type="button" data-view="phone" aria-pressed="false">Phone</button>
+      <button type="button" data-view="desktop" aria-pressed="false">Desktop</button>
+    </div>
+    <button id="save" type="button" disabled>Save</button>
+  </header>
+  <p id="message" role="status">Loading…</p>
+  <main id="edit" hidden>
+    <fieldset>
+      <legend>Colour</legend>
+      <div id="palettes" class="palettes"></div>
+    </fieldset>
+    <div id="sections"></div>
+    <div class="add">
+      <select id="new-type" aria-label="Section type"></select>
+      <button id="add" type="button">Add section</button>
+    </div>
+  </main>
+  <div id="preview" class="preview" hidden></div>
+</body>
+</html>

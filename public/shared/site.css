@@ -34,3 +34,16 @@
   .s-items { grid-template-columns: repeat(3, 1fr); }
   .s-gallery { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Editor content */
+.s-hero .s-button { display: inline-block; margin-top: 1rem; padding: 0.65rem 1.1rem; font-style: normal; font-weight: 700; background: var(--pop); color: #1b2423; border-radius: 8px; text-decoration: none; }
+.s-bold .s-hero .s-button { border-radius: 99px; }
+.site p { overflow-wrap: anywhere; }
+.site .s-body { white-space: pre-line; }
+.site.p-green { --main: #14532d; --pop: #facc15; --soft: #f1f8f3; }
+.site.p-blue { --main: #173f7a; --pop: #7dd3fc; --soft: #f1f6fd; }
+.site.p-red { --main: #8b1e2d; --pop: #ffc2b4; --soft: #fdf2f3; }
+.site.p-purple { --main: #4c2a7a; --pop: #e9c6ff; --soft: #f7f2fc; }
+.site.p-black { --main: #171717; --pop: #e5e5e5; --soft: #f5f5f5; }
+.site.p-gold { --main: #5c4308; --pop: #f5c542; --soft: #fbf7ea; }
+.site.p-teal { --main: #0f5e63; --pop: #99f6e4; --soft: #eefaf9; }

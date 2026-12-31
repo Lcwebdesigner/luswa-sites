@@ -63,7 +63,7 @@ async function use(template) {
     website.template_id = template.id;
     document.getElementById('address-link').hidden = false;
     list.replaceChildren(...templates.map(card));
-    show(`${template.name} selected. Editing comes in a later step.`);
+    show(`${template.name} selected. Tap "Edit my website" to add your words.`);
   } catch (error) {
     show(error.message || 'Could not save. Please try again.', true);
   }
