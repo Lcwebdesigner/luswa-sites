@@ -39,7 +39,8 @@ function card(template) {
   title.textContent = chosen ? `${template.name} ✓ Selected` : template.name;
   const actions = document.createElement('div');
   actions.className = 'actions';
-  actions.append(button('Preview', () => preview(template)), button('Use', () => use(template)));
+  actions.append(button('Preview', () => preview(template)),
+    chosen ? button('Edit website', () => location.assign('/editor')) : button('Use and edit', () => use(template)));
   node.append(thumb, title, actions);
   return node;
 }
@@ -60,10 +61,7 @@ async function use(template) {
       .eq('id', website.id)
       .select('id')
       .single());
-    website.template_id = template.id;
-    document.getElementById('address-link').hidden = false;
-    list.replaceChildren(...templates.map(card));
-    show(`${template.name} selected. Tap "Edit my website" to add your words.`);
+    location.assign('/editor');
   } catch (error) {
     show(error.message || 'Could not save. Please try again.', true);
   }
@@ -96,6 +94,7 @@ async function start() {
     .order('sort_order'));
   list.replaceChildren(...templates.map(card));
   document.getElementById('address-link').hidden = !website.template_id;
+  document.getElementById('edit-link').hidden = !website.template_id;
   show(templates.length ? `Designs for ${website.name}` : 'No templates are available yet.');
 }
 

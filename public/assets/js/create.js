@@ -35,12 +35,15 @@ function choice(category) {
 
 async function loadWebsite() {
   const rows = check(await supabase.from('websites')
-    .select('id, name, category_id, status')
+    .select('id, name, category_id, status, template_id')
     .order('created_at')
     .limit(1));
   website = rows[0] || null;
   if (!website) return;
-  document.getElementById('next').hidden = false;
+  const next = document.getElementById('next');
+  next.hidden = false;
+  next.textContent = website.template_id ? 'Change template' : 'Choose a template';
+  document.getElementById('edit').hidden = !website.template_id;
   form.elements.name.value = website.name;
   form.elements.category.value = website.category_id;
   button.textContent = 'Save changes';
