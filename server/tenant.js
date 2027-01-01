@@ -50,7 +50,9 @@ export async function handle(request) {
   const current = site.pages.find((p) => p.slug === slug);
   if (!current) return notice(404, 'Page not found', '<a href="/">Go to the home page</a>');
 
-  const body = renderPage({ ...site, sections: current.sections, current: slug });
+  // Visitors never see an empty gallery's placeholder boxes.
+  const sections = current.sections.filter((s) => s.type !== 'gallery' || s.images?.length);
+  const body = renderPage({ ...site, sections, current: slug });
   const credit = `<p class="credit"><a href="${MAIN_URL}">Made with Luswa Sites</a> · <a href="${MAIN_URL}/report?site=${encodeURIComponent(host)}">Report this site</a></p>`;
   const hero = current.sections.find((s) => s.type === 'hero');
   return page(200, slug ? `${current.title} | ${site.name}` : site.name, body + credit, hero?.text || '');
