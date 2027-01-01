@@ -23,6 +23,12 @@
       </fieldset>
       <label for="name">Website name</label>
       <input id="name" name="name" type="text" minlength="2" maxlength="60" placeholder="e.g. Amani Bakery" required>
+      <div id="cv-box" class="cv-box" hidden>
+        <label for="cv">Upload your CV (optional)</label>
+        <input id="cv" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <small>PDF or Word. We turn it into your portfolio and you can edit everything. Your CV is read on your phone and the file is not uploaded.</small>
+        <p id="cv-result" class="message" role="status"></p>
+      </div>
       <button class="btn" type="submit">Create website</button>
     </form>
     <a id="edit" class="btn next" href="/editor" hidden>Edit my website</a>

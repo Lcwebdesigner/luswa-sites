@@ -46,9 +46,9 @@ a { color: var(--brand); }
 .address { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; box-shadow: 0 10px 30px rgba(15, 61, 62, 0.08); }
 .address label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
 .address-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.address input, .address select { font: inherit; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
+.address input { font: inherit; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 0; }
 .address input { flex: 1 1 9rem; }
-.address select { flex: 1 1 13rem; }
+.address .suffix { align-self: center; font-weight: 700; overflow-wrap: anywhere; }
 .btn { width: 100%; margin-top: 0.7rem; font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 0.8rem; background: var(--brand); color: #fff; cursor: pointer; }
 .result { margin-top: 0.6rem; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .result.error { color: #a32020; }

@@ -9,3 +9,8 @@ legend { font-weight: 700; margin-bottom: 0.5rem; }
 .choice small { display: block; font-weight: 400; color: var(--muted); line-height: 1.4; }
 .choice input:checked + span { border-color: var(--brand); background: var(--tint); }
 .choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cv-box { margin-top: 1rem; padding: 0.9rem; border: 2px dashed var(--brand); border-radius: 12px; background: var(--tint); }
+.card .cv-box label { margin-top: 0; }
+.card .cv-box input { background: #fff; }
+.cv-box small { display: block; margin-top: 0.5rem; color: var(--muted); line-height: 1.4; }
+.cv-box .message { margin-top: 0.5rem; font-weight: 700; }

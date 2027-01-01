@@ -352,7 +352,9 @@ async function start() {
   openPage(pages[0]);
   $('edit').hidden = false;
   saveButton.disabled = hasHome;
-  show(hasHome ? '' : 'Replace the sample text with your own, then tap Save.');
+  const fromCv = new URLSearchParams(location.search).get('from') === 'cv';
+  show(fromCv ? 'Your portfolio is ready. Check every section, remove anything private, add your photo, then Publish. Your phone and email will be public.'
+    : hasHome ? '' : 'Replace the sample text with your own, then tap Save.');
 }
 
 start().catch((error) => show(error.message || 'Could not connect. Please reload.', true));

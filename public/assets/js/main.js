@@ -1,22 +1,16 @@
-// Domain endings offered to customers. Edit this list to change them.
-const DOMAINS = ['luswaclinton.online', '5gtradingbot.shop'];
+const DOMAIN = 'luswaclinton.online';
 
 // 3-30 characters: a-z, 0-9 and hyphens, not at either end.
 const NAME_RULE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
 const form = document.getElementById('address-form');
 const nameInput = document.getElementById('site-name');
-const domainSelect = document.getElementById('site-domain');
 const result = document.getElementById('address-result');
 const mockUrl = document.getElementById('mock-url');
 
-DOMAINS.forEach((domain) => {
-  domainSelect.add(new Option('.' + domain, domain));
-});
-
 function currentAddress() {
   const name = nameInput.value.trim().toLowerCase();
-  return { name, address: (name || 'yourname') + '.' + domainSelect.value };
+  return { name, address: (name || 'yourname') + '.' + DOMAIN };
 }
 
 function updatePreview() {
@@ -24,7 +18,6 @@ function updatePreview() {
 }
 
 nameInput.addEventListener('input', updatePreview);
-domainSelect.addEventListener('change', updatePreview);
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();

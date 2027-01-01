@@ -1,7 +1,14 @@
 import { supabase } from './supabase.js';
+import { readCv } from './cv-read.js';
+import { parseCv, portfolioSections, summarise } from './cv-parse.js';
+import { cleanSections } from '/shared/render.js';
 
 const form = document.getElementById('form');
 const button = form.querySelector('button');
+const cvBox = document.getElementById('cv-box');
+const cvInput = document.getElementById('cv');
+const cvResult = document.getElementById('cv-result');
+let cv = null;
 const list = document.getElementById('categories');
 const message = document.getElementById('message');
 let website = null;
@@ -46,7 +53,64 @@ async function loadWebsite() {
   document.getElementById('edit').hidden = !website.template_id;
   form.elements.name.value = website.name;
   form.elements.category.value = website.category_id;
-  button.textContent = 'Save changes';
+  updateCv();
+}
+
+function buttonText() {
+  if (cv) return website ? 'Build portfolio from CV' : 'Create portfolio from CV';
+  return website ? 'Save changes' : 'Create website';
+}
+
+// The CV upload is offered for portfolio websites only.
+function updateCv() {
+  const portfolio = form.elements.category.value === 'portfolio';
+  cvBox.hidden = !portfolio;
+  if (!portfolio) {
+    cv = null;
+    cvInput.value = '';
+    cvResult.textContent = '';
+  }
+  button.textContent = buttonText();
+}
+
+list.addEventListener('change', updateCv);
+
+cvInput.addEventListener('change', async () => {
+  cv = null;
+  button.textContent = buttonText();
+  cvResult.classList.remove('error');
+  const file = cvInput.files[0];
+  if (!file) {
+    cvResult.textContent = '';
+    return;
+  }
+  cvResult.textContent = 'Reading your CV…';
+  button.disabled = true;
+  try {
+    cv = parseCv(await readCv(file));
+    cvResult.textContent = `Found: ${summarise(cv) || 'text, but no clear headings. Check it in the editor'}.`;
+    if (!form.elements.name.value.trim() && cv.name) form.elements.name.value = cv.name;
+  } catch (error) {
+    cvResult.textContent = error.message;
+    cvResult.classList.add('error');
+    cvInput.value = '';
+  }
+  button.disabled = false;
+  button.textContent = buttonText();
+});
+
+// Writes the CV into the Home page and opens the editor.
+async function buildFromCv(name) {
+  const pages = check(await supabase.from('website_pages').select('id').eq('website_id', website.id).eq('slug', ''));
+  if (pages.length && !confirm('Replace the text on your Home page with your CV? Photos on that page will be removed from it.')) return false;
+  const template = website.template_id?.startsWith('portfolio-') ? website.template_id : 'portfolio-classic';
+  check(await supabase.from('websites').update({ template_id: template }).eq('id', website.id).select('id').single());
+  const sections = cleanSections(portfolioSections(cv, name));
+  check(pages.length
+    ? await supabase.from('website_pages').update({ sections }).eq('id', pages[0].id).select('id').single()
+    : await supabase.from('website_pages').insert({ website_id: website.id, slug: '', title: 'Home', sections, sort_order: 0 }).select('id').single());
+  location.assign('/editor?from=cv');
+  return true;
 }
 
 form.addEventListener('submit', async (event) => {
@@ -56,17 +120,23 @@ form.addEventListener('submit', async (event) => {
   const name = form.elements.name.value.trim();
   const category = form.elements.category.value;
   try {
+    const isNew = !website;
     if (website) {
       check(await supabase.from('websites')
         .update({ name, category_id: category })
         .eq('id', website.id)
         .select('id')
         .single());
-      show('Changes saved.');
     } else {
       check(await supabase.rpc('create_website', { p_name: name, p_category: category }));
-      await loadWebsite();
-      show('Website created and saved as a draft. Now choose a template.');
+    }
+    await loadWebsite();
+    if (cv && category === 'portfolio') {
+      show('Building your portfolio…');
+      if (await buildFromCv(name)) return;
+      show('Your Home page was not changed.');
+    } else {
+      show(isNew ? 'Website created and saved as a draft. Now choose a template.' : 'Changes saved.');
     }
   } catch (error) {
     show(error.message || 'Something went wrong. Please try again.', true);

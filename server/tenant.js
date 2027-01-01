@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../public/assets/js/config.js';
 
 const MAIN_URL = 'https://webbuilder.luswaclinton.online';
 const PLATFORM = ['www', 'webbuilder', 'websitebuilder'];
-const TENANT = /^([a-z0-9-]+)\.(luswaclinton\.online|5gtradingbot\.shop)$/;
+const TENANT = /^([a-z0-9-]+)\.(luswaclinton\.online)$/;
 
 // Continue to the normal Luswa Sites files (what next() from @vercel/functions does).
 const carryOn = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
