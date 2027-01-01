@@ -13,6 +13,20 @@ const HEADINGS = {
   referees: ['referees', 'references', 'referee', 'reference'],
 };
 
+// Checked in this order.
+const KEYWORDS = [
+  ['referees', /\b(referees?|references?)\b/],
+  ['projects', /\b(projects?|portfolio)\b/],
+  ['certificates', /\b(certificat\w*|training|awards?|achievements?)\b/],
+  ['education', /\b(education\w*|academic\w*|qualifications?)\b/],
+  ['experience', /\b(experience|employment|work history|internship|attachment)\b/],
+  ['skills', /\b(skills?|competenc\w*|expertise)\b/],
+  ['languages', /\blanguages\b/],
+  ['interests', /\b(interests|hobbies)\b/],
+  ['about', /\b(profile|summary|objective)\b/],
+  ['contact', /\b(contacts?|personal (details|information))\b/],
+];
+
 // Never copied to a public website.
 const PRIVATE = /^\W*(id( card)?( no| number)?|national id|passport|kra pin|pin no|date of birth|d\.?o\.?b|born|age|gender|sex|marital|religion|tribe|ethnicity|nationality|nssf|nhif|health)\b\.?\s*[:\-–#]|\b(id (no|number)|passport (no|number))\b/i;
 
@@ -29,14 +43,22 @@ const clip = (text, max) => {
   return `${cut.slice(0, cut.lastIndexOf(' ') > max * 0.6 ? cut.lastIndexOf(' ') : cut.length)}…`;
 };
 const tidy = (text) => text.replace(/^[\s|,;:·\-–—]+|[\s|,;:·\-–—]+$/g, '').replace(/\s+/g, ' ');
+const ACRONYMS = /\b(ict|it|hr|tvet|sql|html|css|php|ui|ux|qa|ai|ceo|ngo|cbo)\b/gi;
 const titleCase = (text) => (text === text.toUpperCase()
-  ? text.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (c) => c.toUpperCase()) : text);
+  ? text.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (c) => c.toUpperCase()) : text)
+  .replace(ACRONYMS, (word) => word.toUpperCase());
 
 function headingOf(line) {
   const [before, ...after] = line.split(':');
   const key = before.toLowerCase().replace(/&/g, 'and').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^my /, '');
   if (before.length > 40) return null;
-  const found = Object.keys(HEADINGS).find((type) => HEADINGS[type].includes(key));
+  let found = Object.keys(HEADINGS).find((type) => HEADINGS[type].includes(key));
+  // Combined or unusual headings, e.g. "EDUCATION & QUALIFICATIONS": written in capitals, or "X and Y" of known words.
+  const capitals = before === before.toUpperCase() && !/[\d@|,.]/.test(before) && key.split(' ').length <= 6;
+  const joined = key.split(' and ').some((part) => Object.values(HEADINGS).some((list) => list.includes(part)));
+  if (!found && key && (capitals || (joined && key.split(' ').length <= 5))) {
+    found = KEYWORDS.find(([, pattern]) => pattern.test(key))?.[0];
+  }
   return found ? { type: found, rest: after.join(':').trim() } : null;
 }
 
@@ -80,13 +102,46 @@ function entries(lines) {
     else if (!entry.place && !entry.details.length && short) entry.place = rest;
     else entry.details.push(rest);
   }
-  return list.filter((e) => e.title || e.details.length).slice(0, 24).map((e) => ({
-    title: clip([e.title || e.details.shift(), e.place].filter(Boolean).join(' — '), 80),
-    text: clip([e.date, e.details.map((d) => d.replace(/[.;]$/, '')).join('. ')].filter(Boolean).join(' · '), 300),
-  }));
+  return list.filter((e) => e.title || e.details.length).slice(0, 24).map((e) => {
+    const heading = e.title || e.details.shift();
+    const full = [heading, e.place].filter(Boolean).join(' — ');
+    const short = full.length <= 80;
+    const details = e.details.map((d) => d.replace(/[.;]$/, '')).join('. ');
+    // A long place name moves into the details instead of being cut off.
+    return {
+      title: clip(short ? full : heading, 80),
+      text: clip([short ? '' : e.place, e.date, details].filter(Boolean).join(' · '), 300),
+    };
+  });
+}
+
+// Projects are often listed one per line with a link: "Name: https://…"
+function projectEntries(lines) {
+  const linked = [];
+  const other = [];
+  for (const line of unwrap(lines)) {
+    const text = line.replace(BULLET, '');
+    const url = text.match(/(https?:\/\/|www\.)\S+/)?.[0];
+    const title = url && tidy(text.replace(url, ' '));
+    if (title) linked.push({ title: clip(title, 80), text: clip(url.replace(/[.,;]$/, ''), 300) });
+    else if (url && linked.length) linked[linked.length - 1].text ||= url;
+    else other.push(line);
+  }
+  return [...entries(other), ...linked].slice(0, 24);
 }
 
 function words(lines) {
+  // "Support: a, b" groups stay one per line, with wrapped lines joined back.
+  const label = /^[^:,]{2,30}:(\s|$)/;
+  const filled = lines.map((line) => line.replace(BULLET, '')).filter(Boolean);
+  if (filled.length && label.test(filled[0])) {
+    const groups = [];
+    for (const line of filled) {
+      if (label.test(line)) groups.push(line);
+      else groups[groups.length - 1] += ` ${line}`;
+    }
+    return groups.map(tidy).join('\n');
+  }
   const parts = lines.flatMap((line) => line.replace(BULLET, '').split(/[•●▪|;]|,(?![^()]*\))/))
     .map((part) => tidy(part).replace(/\.$/, ''))
     .filter((part) => part.length > 1);
@@ -126,13 +181,13 @@ export function parseCv(input) {
 
   const about = unwrap((groups.about || []).filter((l) => l && !isContact(l))).join(' ') || intro;
   const experience = entries(groups.experience || []);
-  const projects = entries(groups.projects || []);
+  const projects = projectEntries(groups.projects || []);
   const education = entries(groups.education || []);
   const certificates = entries(groups.certificates || []);
   const skills = words((groups.skills || []).filter((l) => !isContact(l)));
   const languages = words((groups.languages || []).filter((l) => !isContact(l)));
 
-  return { name: clip(name, 60), headline: clip(headline, 200), about: clip(about, 2000), experience, projects, education, certificates, skills: clip(skills, 2000), languages: clip(languages, 2000), email: clip(email, 100), phone: clip(phone, 30), location: clip(tidy(location), 150),
+  return { name: clip(name, 60), headline: clip(headline, 200), about: clip(about, 2000), experience, projects, education, certificates, skills: clip(skills, 2000), languages: clip(languages, 2000), email: clip(email, 100), phone: clip(phone, 30), location: clip(tidy(location.replace(/p\.? ?o\.? box[^,]*,?/i, '')), 150),
     // Used only when no section headings were recognised.
     rest: type === 'top' ? clip(unwrap(after.filter((l) => l && !isContact(l))).join('\n'), 2000) : '',
   };

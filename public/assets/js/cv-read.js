@@ -70,19 +70,56 @@ function toLines(words) {
     if (row && Math.abs(row.y - word.y) <= Math.max(2, word.h * 0.4)) row.words.push(word);
     else rows.push({ y: word.y, h: word.h, words: [word] });
   }
+  const cells = rows.map(splitCells);
   const lines = [];
-  rows.forEach((row, i) => {
-    if (i && rows[i - 1].y - row.y > Math.max(row.h, rows[i - 1].h) * 2) lines.push('');
-    let text = '';
-    let end = null;
-    for (const word of row.words.sort((a, b) => a.x - b.x)) {
-      if (end !== null && word.x - end > row.h * 0.15 && !text.endsWith(' ')) text += ' ';
-      text += word.text;
-      end = word.x + word.w;
-    }
-    lines.push(text.replace(/\s+/g, ' ').trim());
-  });
+  for (let i = 0; i < rows.length; i += 1) {
+    if (i && rows[i - 1].y - rows[i].y > Math.max(rows[i].h, rows[i - 1].h) * 2) lines.push('');
+    const block = sideBySide(cells, i);
+    if (block) {
+      lines.push(...block.left, '', ...block.right, '');
+      i = block.end - 1;
+    } else lines.push(join(cells[i]));
+  }
   return lines;
+}
+
+// Break a row wherever there is a wide empty space.
+function splitCells(row) {
+  const cells = [];
+  let end = null;
+  for (const word of row.words.sort((a, b) => a.x - b.x)) {
+    if (end === null || word.x - end > row.h * 1.8) cells.push({ x: word.x, text: word.text });
+    else {
+      const cell = cells[cells.length - 1];
+      if (word.x - end > row.h * 0.15 && !cell.text.endsWith(' ')) cell.text += ' ';
+      cell.text += word.text;
+    }
+    end = word.x + word.w;
+    cells[cells.length - 1].end = end;
+  }
+  return cells;
+}
+
+const join = (cells) => cells.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim();
+
+// Two blocks of text next to each other (such as a skills grid) are read one after the other.
+function sideBySide(cells, start) {
+  if (cells[start].length !== 2) return null;
+  const x = cells[start][1].x;
+  const left = [];
+  const right = [];
+  let end = start;
+  for (; end < cells.length; end += 1) {
+    const row = cells[end];
+    const second = row.find((c) => Math.abs(c.x - x) < 8);
+    const first = row.filter((c) => c !== second);
+    if (first.length > 1 || first.some((c) => c.end > x)) break;
+    if (first.length) left.push(join(first));
+    if (second) right.push(second.text.trim());
+  }
+  // Only real paragraphs or lists: not dates on the right, and not short labels on the left.
+  const long = (list) => list.length >= 2 && list.join('').length / list.length > 16;
+  return long(left) && long(right) ? { left, right, end } : null;
 }
 
 // A .docx file is a zip archive holding XML.
