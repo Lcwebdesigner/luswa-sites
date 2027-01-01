@@ -10,6 +10,7 @@ const HEADINGS = {
   languages: ['languages'],
   interests: ['interests', 'hobbies', 'hobbies and interests', 'interests and hobbies'],
   contact: ['contact', 'contacts', 'contact details', 'contact information', 'personal details', 'personal information', 'bio data', 'biodata'],
+  attributes: ['personal attributes', 'attributes', 'strengths', 'personal qualities'],
   referees: ['referees', 'references', 'referee', 'reference'],
 };
 
@@ -18,8 +19,9 @@ const KEYWORDS = [
   ['referees', /\b(referees?|references?)\b/],
   ['projects', /\b(projects?|portfolio)\b/],
   ['certificates', /\b(certificat\w*|training|awards?|achievements?)\b/],
+  ['experience', /\b(experience|employment|work history|internship|attachment|content creation|teaching|tutoring|freelance|volunteer\w*)\b/],
   ['education', /\b(education\w*|academic\w*|qualifications?)\b/],
-  ['experience', /\b(experience|employment|work history|internship|attachment)\b/],
+  ['attributes', /\b(attributes|strengths|qualities)\b/],
   ['skills', /\b(skills?|competenc\w*|expertise)\b/],
   ['languages', /\blanguages\b/],
   ['interests', /\b(interests|hobbies)\b/],
@@ -42,16 +44,20 @@ const clip = (text, max) => {
   const cut = text.slice(0, max - 1);
   return `${cut.slice(0, cut.lastIndexOf(' ') > max * 0.6 ? cut.lastIndexOf(' ') : cut.length)}…`;
 };
-const tidy = (text) => text.replace(/^[\s|,;:·\-–—]+|[\s|,;:·\-–—]+$/g, '').replace(/\s+/g, ' ');
-const ACRONYMS = /\b(ict|it|hr|tvet|sql|html|css|php|ui|ux|qa|ai|ceo|ngo|cbo)\b/gi;
-const titleCase = (text) => (text === text.toUpperCase()
-  ? text.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (c) => c.toUpperCase()) : text)
-  .replace(ACRONYMS, (word) => word.toUpperCase());
+const tidy = (text) => text.replace(/^(?:[\s|,;:·]|[-–—](?=\s))+|(?:[\s|,;:·]|\s[-–—])+$/g, '').replace(/\s+/g, ' ');
+const ACRONYMS = /\b(ict|it|hr|tvet|kstvet|kcse|kcpe|ke|sql|html|css|php|ui|ux|qa|ai|ceo|ngo|cbo)\b/gi;
+const isCapitals = (text) => /\p{L}/u.test(text) && text === text.toUpperCase();
+// Text typed all in capitals is easier to read in title case.
+const titleCase = (text) => (!isCapitals(text) ? text : text.toLowerCase()
+  .replace(/(^|[\s'(/-])\p{L}/gu, (c) => c.toUpperCase())
+  .replace(/(?<=\s)(And|Of|In|The|For|To)(?=\s)/g, (w) => w.toLowerCase())
+  .replace(ACRONYMS, (w) => w.toUpperCase()));
 
 function headingOf(line) {
   const [before, ...after] = line.split(':');
   const key = before.toLowerCase().replace(/&/g, 'and').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^my /, '');
-  if (before.length > 40) return null;
+  // "Portfolio: https://…" is a link, not a heading.
+  if (before.length > 40 || /https?:|www\./.test(after.join(':'))) return null;
   let found = Object.keys(HEADINGS).find((type) => HEADINGS[type].includes(key));
   // Combined or unusual headings, e.g. "EDUCATION & QUALIFICATIONS": written in capitals, or "X and Y" of known words.
   const capitals = before === before.toUpperCase() && !/[\d@|,.]/.test(before) && key.split(' ').length <= 6;
@@ -73,7 +79,20 @@ function unwrap(lines) {
   return out;
 }
 
+const STATUS = /^(graduated|enrolled|completed|awarded|expected)\b/i;
+
 function entries(lines) {
+  const filled = lines.filter(Boolean);
+  // A plain bulleted list (such as certificates): each bullet is its own entry.
+  if (filled.length && filled.every((l) => BULLET.test(l))) {
+    return filled.slice(0, 24).map((line) => {
+      const text = line.replace(BULLET, '');
+      const comma = text.indexOf(',');
+      return comma > 10 && comma <= 80
+        ? { title: tidy(text.slice(0, comma)), text: clip(tidy(text.slice(comma + 1)), 1000) }
+        : { title: clip(text, 80), text: '' };
+    });
+  }
   const list = [];
   let entry = null;
   let gap = false;
@@ -81,10 +100,14 @@ function entries(lines) {
     if (!line) { gap = true; continue; }
     const bullet = BULLET.test(line);
     const text = line.replace(BULLET, '');
-    const date = !bullet && text.match(DATES);
-    const short = !bullet && text.length < 90 && !/[.!?]$/.test(text);
+    // "JOB TITLE | PLACE" always starts a new entry.
+    const parts = !bullet && text.includes('|') ? text.split('|').map(tidy).filter(Boolean) : [];
+    const titled = parts.length > 1 && isCapitals(parts[0]);
+    const status = !bullet && STATUS.test(text);
+    const date = !bullet && !titled && !status && text.match(DATES);
+    const short = !bullet && !status && text.length < 90 && !/[.!?]$/.test(text);
     const done = entry && (entry.details.length || entry.date);
-    const starts = !entry
+    const starts = !entry || titled
       || (short && date && entry.date)
       || (short && !date && (entry.bulleted || (gap && done)));
     if (starts) {
@@ -92,42 +115,47 @@ function entries(lines) {
       list.push(entry);
     }
     gap = false;
+    if (titled) {
+      entry.title = titleCase(parts[0]);
+      entry.place = titleCase(parts.slice(1).join(', '));
+      continue;
+    }
     const rest = date ? tidy(text.replace(date[0], ' ')) : tidy(text);
     if (date && !entry.date) entry.date = tidy(date[0].replace(/[()]/g, ''));
     if (!rest) continue;
     if (bullet) {
       entry.details.push(rest);
       entry.bulleted = true;
-    } else if (!entry.title) entry.title = rest;
-    else if (!entry.place && !entry.details.length && short) entry.place = rest;
+    } else if (status) entry.details.push(rest);
+    else if (!entry.title) entry.title = titleCase(rest);
+    else if (!entry.place && !entry.details.length && short) entry.place = titleCase(rest);
     else entry.details.push(rest);
   }
   return list.filter((e) => e.title || e.details.length).slice(0, 24).map((e) => {
     const heading = e.title || e.details.shift();
     const full = [heading, e.place].filter(Boolean).join(' — ');
     const short = full.length <= 80;
-    const details = e.details.map((d) => d.replace(/[.;]$/, '')).join('. ');
-    // A long place name moves into the details instead of being cut off.
-    return {
-      title: clip(short ? full : heading, 80),
-      text: clip([short ? '' : e.place, e.date, details].filter(Boolean).join(' · '), 300),
-    };
+    const first = [short ? '' : e.place, e.date].filter(Boolean).join(' · ');
+    const text = e.bulleted
+      ? [first, ...e.details.map((d) => `• ${d}`)].filter(Boolean).join('\n')
+      : [first, e.details.map((d) => d.replace(/[.;]$/, '')).join('. ')].filter(Boolean).join(' · ');
+    return { title: clip(short ? full : heading, 80), text: clip(text, 1000) };
   });
 }
 
-// Projects are often listed one per line with a link: "Name: https://…"
+// Projects are often one per line: "Name: what it is" or "Name: https://…"
 function projectEntries(lines) {
-  const linked = [];
+  const named = [];
   const other = [];
   for (const line of unwrap(lines)) {
     const text = line.replace(BULLET, '');
-    const url = text.match(/(https?:\/\/|www\.)\S+/)?.[0];
-    const title = url && tidy(text.replace(url, ' '));
-    if (title) linked.push({ title: clip(title, 80), text: clip(url.replace(/[.,;]$/, ''), 300) });
-    else if (url && linked.length) linked[linked.length - 1].text ||= url;
-    else other.push(line);
+    for (const part of /https?:|www\./.test(text) ? text.split('|') : [text]) {
+      const match = part.match(/^\s*([^:]{2,60}):\s*(?!\/\/)(\S.*)$/);
+      if (match) named.push({ title: tidy(match[1]), text: clip(tidy(match[2]), 1000) });
+      else if (part.trim() || !line) other.push(line ? part.trim() : '');
+    }
   }
-  return [...entries(other), ...linked].slice(0, 24);
+  return [...named, ...entries(other)].slice(0, 24);
 }
 
 function words(lines) {
@@ -142,7 +170,7 @@ function words(lines) {
     }
     return groups.map(tidy).join('\n');
   }
-  const parts = lines.flatMap((line) => line.replace(BULLET, '').split(/[•●▪|;]|,(?![^()]*\))/))
+  const parts = lines.flatMap((line) => (BULLET.test(line) ? [line.replace(BULLET, '')] : line.split(/[•●▪|;]|,(?![^()]*\))/)))
     .map((part) => tidy(part).replace(/\.$/, ''))
     .filter((part) => part.length > 1);
   return [...new Set(parts)].join('  •  ');
@@ -156,7 +184,8 @@ export function parseCv(input) {
     const heading = line && !BULLET.test(line) ? headingOf(line) : null;
     if (heading) {
       type = heading.type;
-      groups[type] ||= [];
+      if (groups[type]) groups[type].push('');
+      else groups[type] = [];
       if (heading.rest) groups[type].push(heading.rest);
     } else groups[type].push(line);
   }
@@ -167,8 +196,10 @@ export function parseCv(input) {
   const phone = tidy(own.join('\n').match(PHONE)?.[0] || '').replace(/-/g, ' ');
   const contactLines = [...groups.top, ...(groups.contact || [])];
   const labelled = contactLines.find((l) => /^(location|address|residence|town|city)\s*:/i.test(l));
-  const located = labelled ? labelled.split(':').slice(1).join(':') : contactLines.find((l) => TOWNS.test(l) && l.length < 80) || '';
-  const location = located.split(/[|•·]/).find((part) => labelled || TOWNS.test(part)) || '';
+  const places = contactLines.flatMap((l) => l.split(/[|•·]/)).filter((part) => TOWNS.test(part) && part.length < 80 && !EMAIL.test(part));
+  // A town written on its own is better than a postal address.
+  const location = labelled ? labelled.split(':').slice(1).join(':').split(/[|•·]/)[0]
+    : places.find((part) => !/p\.? ?o\.? box/i.test(part)) || places[0] || '';
 
   const isContact = (l) => EMAIL.test(l) || PHONE.test(l) || /https?:|www\.|^(phone|tel|mobile|email|location|address)\b|p\.? ?o\.? box/i.test(l);
   const top = groups.top.filter((l) => l && !/^(curriculum vitae|resume|résumé|cv)$/i.test(l));
@@ -184,10 +215,11 @@ export function parseCv(input) {
   const projects = projectEntries(groups.projects || []);
   const education = entries(groups.education || []);
   const certificates = entries(groups.certificates || []);
+  const attributes = words((groups.attributes || []).filter((l) => !isContact(l)));
   const skills = words((groups.skills || []).filter((l) => !isContact(l)));
   const languages = words((groups.languages || []).filter((l) => !isContact(l)));
 
-  return { name: clip(name, 60), headline: clip(headline, 200), about: clip(about, 2000), experience, projects, education, certificates, skills: clip(skills, 2000), languages: clip(languages, 2000), email: clip(email, 100), phone: clip(phone, 30), location: clip(tidy(location.replace(/p\.? ?o\.? box[^,]*,?/i, '')), 150),
+  return { name: clip(name, 60), headline: clip(headline, 200), about: clip(about, 2000), experience, projects, education, certificates, skills: clip(skills, 2000), attributes: clip(attributes, 2000), languages: clip(languages, 2000), email: clip(email, 100), phone: clip(phone, 30), location: clip(tidy(location.replace(/p\.? ?o\.? box[^,]*,?/i, '')), 150),
     // Used only when no section headings were recognised.
     rest: type === 'top' ? clip(unwrap(after.filter((l) => l && !isContact(l))).join('\n'), 2000) : '',
   };
@@ -204,6 +236,7 @@ export function portfolioSections(cv, siteName) {
     text('Skills', cv.skills),
     list('Education', cv.education),
     list('Certificates and awards', cv.certificates),
+    text('Personal attributes', cv.attributes),
     text('Languages', cv.languages),
     { type: 'contact', title: 'Contact', phone: cv.phone, email: cv.email, location: cv.location },
   ].filter(Boolean);

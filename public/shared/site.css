@@ -92,3 +92,4 @@
   .s-contact { grid-template-columns: repeat(3, 1fr); }
   .site h1 { font-size: 3.2rem; }
 }
+.s-items p { white-space: pre-line; }

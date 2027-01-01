@@ -62,7 +62,7 @@ export function cleanSections(sections) {
       if (s.type === 'list') {
         clean.items = (Array.isArray(s.items) ? s.items : [])
           .slice(0, MAX_ITEMS)
-          .map((item) => ({ title: clip(item?.title, 80), text: clip(item?.text, 300), image: cleanImage(item?.image) }));
+          .map((item) => ({ title: clip(item?.title, 80), text: clip(item?.text, 1000), image: cleanImage(item?.image) }));
       }
       return clean;
     });

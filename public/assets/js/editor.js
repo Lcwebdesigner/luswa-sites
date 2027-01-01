@@ -116,7 +116,7 @@ function block(section, index) {
   if (section.type === 'list') {
     section.items.forEach((item, i) => node.append(el('div', { className: 'item' },
       field(item, 'title', `Item ${i + 1} name`, 80),
-      field(item, 'text', website.category_id === 'portfolio' ? 'Details' : 'Details or price', 300, true),
+      field(item, 'text', website.category_id === 'portfolio' ? 'Details' : 'Details or price', 1000, true),
       photoField(item, 'Item photo'),
       button('Remove item', () => { section.items.splice(i, 1); redraw(); }, { className: 'small' }))));
     node.append(button('Add item', () => { section.items.push({ title: '', text: '', image: '' }); redraw(); },
