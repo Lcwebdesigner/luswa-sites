@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Report a website — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <script type="module" src="/assets/js/report.js"></script>
+</head>
+<body class="auth">
+  <main class="card">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>Luswa Sites</span></a>
+    <h1>Report a website</h1>
+    <p id="message" class="message" role="status"></p>
+    <form id="form" method="post">
+      <label for="site">Website address</label>
+      <input id="site" name="site" type="text" autocapitalize="none" required>
+      <label for="reason">What is wrong?</label>
+      <input id="reason" name="reason" type="text" minlength="10" maxlength="1000" required>
+      <button class="btn" type="submit">Send report</button>
+    </form>
+  </main>
+</body>
+</html>

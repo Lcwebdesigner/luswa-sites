@@ -10,6 +10,8 @@ let website, style, userId, sections;
 let pages = []; // home page first
 let current;
 let deletedPages = [];
+let hostname = '';
+let published = false;
 let saving = false;
 const seenImages = new Set();
 let changes = 0;
@@ -225,7 +227,9 @@ function setView(view) {
 async function removeUnusedPhotos() {
   const { data } = await bucket().list(userId, { limit: 100 });
   if (!data) return;
-  const used = new Set(pages.flatMap((p) => imagesIn(p.sections)));
+  // Photos on the live website must stay until it is published again.
+  const live = check(await supabase.from('website_publications').select('snapshot').eq('website_id', website.id));
+  const used = new Set([...pages, ...(live[0]?.snapshot.pages || [])].flatMap((p) => imagesIn(p.sections)));
   const unused = data
     .map((file) => ({ path: `${userId}/${file.name}`, age: Date.now() - new Date(file.created_at) }))
     .filter(({ path, age }) => !used.has(path) && (seenImages.has(path) || age > 86400000))
@@ -268,6 +272,48 @@ async function save() {
   }
 }
 
+function drawPublish() {
+  const status = $('publish-status');
+  status.replaceChildren();
+  if (!hostname) {
+    status.append(el('a', { href: '/address', textContent: 'Choose your web address' }), ' before publishing.');
+  } else if (published) {
+    status.append('Live at ', el('a', { href: `https://${hostname}`, target: '_blank', rel: 'noopener', textContent: hostname }));
+  } else {
+    status.append(`Not published yet. Your address: ${hostname}`);
+  }
+  $('publish').disabled = !hostname;
+  $('publish').textContent = published ? 'Publish changes' : 'Publish';
+  $('unpublish').hidden = !published;
+}
+
+async function publishing(action) {
+  $('publish').disabled = $('unpublish').disabled = true;
+  try {
+    await action();
+  } catch (error) {
+    show(error.message || 'Something went wrong. Please try again.', true);
+  }
+  $('unpublish').disabled = false;
+  drawPublish();
+}
+
+$('publish').addEventListener('click', () => publishing(async () => {
+  if (saving) return;
+  if (!pages[0].id || changes !== savedChanges) await save();
+  if (!pages[0].id) changes += 1; // nothing was saved
+  if (changes !== savedChanges) return; // save() has shown why
+  check(await supabase.rpc('publish_website', { p_website: website.id }));
+  published = true;
+  show('Published.');
+}));
+$('unpublish').addEventListener('click', () => publishing(async () => {
+  if (!confirm('Take your website offline?')) return;
+  check(await supabase.rpc('unpublish_website', { p_website: website.id }));
+  published = false;
+  show('Your website is offline.');
+}));
+
 saveButton.addEventListener('click', save);
 $('add').addEventListener('click', () => {
   sections.push(cleanSections([{ type: $('new-type').value }])[0]);
@@ -283,7 +329,7 @@ async function start() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) { location.replace('/login'); return; }
   website = check(await supabase.from('websites')
-    .select('id, name, category_id, template_id, palette').order('created_at').limit(1))[0];
+    .select('id, name, category_id, template_id, palette, status').order('created_at').limit(1))[0];
   if (!website) { location.replace('/create'); return; }
   if (!website.template_id) { location.replace('/templates'); return; }
   style = website.template_id.endsWith('-bold') ? 'bold' : 'classic';
@@ -299,6 +345,10 @@ async function start() {
 
   Object.entries(SECTION_TYPES).forEach(([value, text]) => $('new-type').add(new Option(text, value)));
   drawPalettes();
+  const domain = check(await supabase.from('domains').select('hostname').eq('website_id', website.id))[0];
+  hostname = domain?.hostname || '';
+  published = website.status === 'published';
+  drawPublish();
   openPage(pages[0]);
   $('edit').hidden = false;
   saveButton.disabled = hasHome;

@@ -82,7 +82,7 @@ async function start() {
     .order('sort_order'));
   list.replaceChildren(...categories.map(choice));
   await loadWebsite();
-  show(website ? 'Your website is saved as a draft.' : '');
+  show(!website ? '' : website.status === 'published' ? 'Your website is published.' : 'Your website is saved as a draft.');
   form.hidden = false;
 }
 

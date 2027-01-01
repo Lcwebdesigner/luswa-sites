@@ -48,3 +48,7 @@ fieldset { border: 0; min-width: 0; }
 .photo input[type="file"] { display: none; }
 .photo label.pick { display: inline-block; margin-top: 0.3rem; padding: 0.5rem 0.8rem; border: 1px dashed var(--brand); border-radius: 8px; cursor: pointer; }
 .preview header a[data-page] { pointer-events: auto; }
+.publish { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; }
+.publish p { margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.publish div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.editor #publish { background: var(--brand); color: #fff; font-weight: 700; }

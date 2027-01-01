@@ -1,0 +1,8 @@
+/* Base styles for published customer websites */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { line-height: 1.6; background: #fff; color: #1b2423; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+.credit { padding: 0.8rem; text-align: center; font: 0.8rem system-ui, sans-serif; color: #51605e; }
+.credit a { color: inherit; }
+.notice { min-height: 100vh; display: grid; place-content: center; gap: 0.8rem; padding: 1.5rem; text-align: center; font-family: system-ui, sans-serif; }
+.notice a { color: #0f3d3e; }

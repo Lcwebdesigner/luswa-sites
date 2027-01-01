@@ -63,7 +63,7 @@ form.addEventListener('submit', (event) => {
       p_website: website.id, p_label: label(), p_root: root.value,
     }));
     await loadReservation();
-    show(`${hostname} is reserved for you. It goes live when publishing is ready.`);
+    show(`${hostname} is reserved for you. Publish it from the editor.`);
   });
 });
 
