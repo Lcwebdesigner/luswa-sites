@@ -1,8 +1,8 @@
 // The customer's home page. Row Level Security in the database limits every query to their own data.
 import { supabase } from './supabase.js';
 
-const PHOTO_LIMIT = 40; // enforced by the storage policy
-const PAGE_LIMIT = 5; // enforced by a database trigger
+// Limits are enforced by the database. These are only shown.
+const FREE = { id: 'free', name: 'Free', max_websites: 1, max_pages: 5, max_photos: 40 };
 const $ = (id) => document.getElementById(id);
 let userId;
 let website = null;
@@ -32,11 +32,11 @@ const day = (value) => new Date(value).toLocaleDateString('en-KE', { dateStyle: 
 async function load() {
   const [sites, plans, photos] = await Promise.all([
     supabase.from('websites').select('id, name, category_id, template_id, status, updated_at').order('created_at').limit(1),
-    supabase.from('plans').select('name, max_websites').eq('id', 'free'),
-    supabase.storage.from('site-images').list(userId, { limit: 100 }),
+    supabase.rpc('my_plan'),
+    supabase.storage.from('site-images').list(userId, { limit: 1000 }),
   ]);
   website = check(sites)[0] || null;
-  const plan = check(plans)[0];
+  const plan = plans.data || FREE;
   const photoCount = photos.data?.length;
 
   let pages = [];
@@ -56,10 +56,12 @@ async function load() {
     category = check(results[3])[0]?.name || '';
   }
 
-  $('plan').textContent = `${plan?.name || 'Free'} plan · KSh 0`;
-  const usage = [`Websites: ${website ? 1 : 0} of ${plan?.max_websites ?? 1}`];
-  if (website) usage.push(`Pages: ${pages.length} of ${PAGE_LIMIT}`);
-  if (photoCount !== undefined) usage.push(`Photos: ${photoCount} of ${PHOTO_LIMIT}`);
+  const premium = plan.id === 'premium';
+  $('plan').textContent = premium ? `Premium until ${day(plan.expires_at)}` : 'Free plan · KSh 0';
+  $('upgrade').textContent = premium ? 'Renew Premium' : 'Go Premium';
+  const usage = [`Websites: ${website ? 1 : 0} of ${plan.max_websites}`];
+  if (website) usage.push(`Pages: ${pages.length} of ${plan.max_pages}`);
+  if (photoCount !== undefined) usage.push(`Photos: ${photoCount} of ${plan.max_photos}`);
   $('usage').replaceChildren(...usage.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
   $('always').hidden = false;
   $('empty').hidden = Boolean(website);

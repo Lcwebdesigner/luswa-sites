@@ -4,7 +4,7 @@ import { preparePhoto } from './photo.js';
 
 const $ = (id) => document.getElementById(id);
 const saveButton = $('save');
-const MAX_PAGES = 5;
+let maxPages = 5; // the database enforces the real limit
 const bucket = () => supabase.storage.from('site-images');
 let website, style, userId, sections;
 let pages = []; // home page first
@@ -57,7 +57,7 @@ async function upload(files, room, use) {
       const { error } = await bucket().upload(path, await preparePhoto(file), { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (error) {
         throw new Error(/row-level security|policy/i.test(error.message)
-          ? 'Upload refused. The free plan allows 40 photos: remove some and tap Save.' : error.message);
+          ? 'Upload refused. You may have reached your plan\'s photo limit: remove some and tap Save.' : error.message);
       }
       seenImages.add(path);
       use(path);
@@ -143,7 +143,7 @@ function drawPalettes() {
 function drawPages() {
   const index = pages.indexOf(current);
   $('page').replaceChildren(...pages.map((p, i) => new Option(p.title, i, false, p === current)));
-  $('page-add').disabled = pages.length >= MAX_PAGES;
+  $('page-add').disabled = pages.length >= maxPages;
   $('page-up').disabled = index <= 1;
   $('page-down').disabled = index === 0 || index === pages.length - 1;
   $('page-delete').disabled = index === 0;
@@ -178,7 +178,7 @@ function movePage(step) {
 $('page').addEventListener('change', () => openPage(pages[$('page').value]));
 $('page-add').addEventListener('click', () => {
   const title = askName('Name of the new page (for example: Services)');
-  if (!title || pages.length >= MAX_PAGES) return;
+  if (!title || pages.length >= maxPages) return;
   const page = { slug: newSlug(title), title, sections: cleanSections([{ type: 'text', title }]) };
   pages.push(page);
   changed();
@@ -225,7 +225,7 @@ function setView(view) {
 
 // Delete photos that no page uses any more. Recent uploads from another tab are left alone.
 async function removeUnusedPhotos() {
-  const { data } = await bucket().list(userId, { limit: 100 });
+  const { data } = await bucket().list(userId, { limit: 1000 });
   if (!data) return;
   // Photos on the live website must stay until it is published again.
   const live = check(await supabase.from('website_publications').select('snapshot').eq('website_id', website.id));
@@ -335,6 +335,8 @@ async function start() {
   style = website.template_id.endsWith('-bold') ? 'bold' : 'classic';
 
   userId = session.user.id;
+  const { data: plan } = await supabase.rpc('my_plan');
+  if (plan) maxPages = plan.max_pages;
   const rows = check(await supabase.from('website_pages')
     .select('id, slug, title, sections').eq('website_id', website.id).order('sort_order'));
   pages = rows.map((row) => ({ ...row, sections: cleanSections(row.sections) }));

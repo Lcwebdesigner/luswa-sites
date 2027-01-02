@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Go Premium — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+  <link rel="stylesheet" href="/assets/css/create.css">
+  <script type="module" src="/assets/js/upgrade.js"></script>
+</head>
+<body class="auth">
+  <main class="card">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="34" height="34"><span>Luswa Sites</span></a>
+    <h1>Go Premium</h1>
+    <p id="current" class="message"></p>
+    <ul id="benefits"></ul>
+    <form id="form" method="post" hidden>
+      <fieldset>
+        <legend>Choose how to pay</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="period" value="month" checked><span><b>Monthly</b><small id="price-month"></small></span></label>
+          <label class="choice"><input type="radio" name="period" value="year"><span><b>Yearly</b><small id="price-year"></small></span></label>
+        </div>
+      </fieldset>
+      <label for="phone">M-Pesa number</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" required>
+      <button class="btn" type="submit">Pay with M-Pesa</button>
+    </form>
+    <p id="message" class="message" role="status">Loading…</p>
+    <p class="links"><a href="/dashboard">Dashboard</a></p>
+  </main>
+</body>
+</html>

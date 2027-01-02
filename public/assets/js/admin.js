@@ -102,6 +102,21 @@ const views = {
     )) : [none('No open reports.')];
   },
 
+  async payments() {
+    const { total, subscribers, payments } = await call('admin_payments');
+    return [
+      el('div', { className: 'stats' },
+        el('section', { className: 'panel stat' }, el('b', { textContent: `KSh ${total.toLocaleString('en-KE')}` }), 'Received'),
+        el('section', { className: 'panel stat' }, el('b', { textContent: subscribers }), 'Premium customers')),
+      ...(payments.length ? payments.map((p) => panel(
+        heading(`KSh ${p.amount} · ${p.period}`, badge(p.status)),
+        line(p.email),
+        line(`${p.phone} · ${p.receipt || 'no receipt'} · ${when(p.created)}`, 'soft'),
+        p.detail ? line(p.detail, 'soft') : null,
+      )) : [none('No payments yet.')]),
+    ];
+  },
+
   async settings() {
     const { categories, templates, reserved, plans } = await call('admin_settings');
     const toggles = (rows, name) => rows.map((row) => el('div', { className: 'row' },
@@ -128,8 +143,8 @@ const views = {
       panel(heading('Reserved addresses'), line('Customers cannot take these names.', 'soft'), form,
         ...reserved.map((word) => el('div', { className: 'row' }, el('span', { textContent: word }),
           action('Release', `Let customers take "${word}"?`, 'admin_set_reserved', { p_label: word, p_reserved: false })))),
-      panel(heading('Plans and payments'), ...plans.map((p) => line(`${p.name}: ${p.websites} website`)),
-        line('Premium plans, subscriptions and payment records arrive with M-Pesa in Phase 11.', 'soft')),
+      panel(heading('Plans'), ...plans.map((p) => line(`${p.name}: ${p.websites} website`)),
+        line('Prices and limits are changed in the Supabase SQL Editor.', 'soft')),
     ];
   },
 };

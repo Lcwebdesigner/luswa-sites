@@ -53,7 +53,9 @@ export async function handle(request) {
   // Visitors never see an empty gallery's placeholder boxes.
   const sections = current.sections.filter((s) => s.type !== 'gallery' || s.images?.length);
   const body = renderPage({ ...site, sections, current: slug });
-  const credit = `<p class="credit"><a href="${MAIN_URL}">Made with Luswa Sites</a> · <a href="${MAIN_URL}/report?site=${encodeURIComponent(host)}">Report this site</a></p>`;
+  // Premium websites drop the badge. Every website keeps the report link.
+  const badge = site.premium ? '' : `<a href="${MAIN_URL}">Made with Luswa Sites</a> · `;
+  const credit = `<p class="credit">${badge}<a href="${MAIN_URL}/report?site=${encodeURIComponent(host)}">Report this site</a></p>`;
   const hero = current.sections.find((s) => s.type === 'hero');
   return page(200, slug ? `${current.title} | ${site.name}` : site.name, body + credit, hero?.text || '');
 }
