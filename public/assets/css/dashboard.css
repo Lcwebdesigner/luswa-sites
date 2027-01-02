@@ -38,3 +38,5 @@ body.dash { background: var(--tint); }
   .grid { grid-template-columns: 1fr 1fr; }
   .wide { grid-column: 1 / -1; }
 }
+.bar-actions { display: flex; align-items: center; gap: 0.5rem; }
+.bar-actions .action { padding: 0.4rem 0.9rem; font-weight: 600; }

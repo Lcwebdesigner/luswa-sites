@@ -4,7 +4,7 @@ A website builder and hosting platform. Main domain: webbuilder.luswaclinton.onl
 
 ## Status
 
-Phase 8: publishing and customer addresses (luswaclinton.online). Portfolios can be built from a CV. Phase 9: customer dashboard at /dashboard.
+Phase 8: publishing and customer addresses (luswaclinton.online). Portfolios can be built from a CV. Phase 9: customer dashboard at /dashboard. Phase 10: admin at /admin (admins are added only from the SQL Editor).
 
 ## Structure
 

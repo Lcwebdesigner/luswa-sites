@@ -170,6 +170,8 @@ async function start() {
   userId = session.user.id;
   $('email').textContent = session.user.email;
   $('logout').hidden = false;
+  // Shows the link only. The admin page and database check the permission themselves.
+  supabase.rpc('is_admin').then(({ data }) => { $('admin-link').hidden = data !== true; });
   const profile = check(await supabase.from('profiles').select('full_name').eq('id', userId).single());
   const first = profile.full_name.trim().split(/\s+/)[0];
   if (first) $('greeting').textContent = `Hello, ${first}`;

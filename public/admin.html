@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+  <script type="module" src="/assets/js/admin.js"></script>
+</head>
+<body class="dash">
+  <header class="dash-bar">
+    <a class="brand" href="/dashboard"><img src="/assets/img/logo.svg" alt="" width="32" height="32"><span>Admin</span></a>
+    <a class="action" href="/dashboard">My dashboard</a>
+  </header>
+  <main class="dash-main">
+    <p id="message" role="status">Loading…</p>
+    <div id="admin" hidden>
+      <nav class="tabs" aria-label="Admin sections">
+        <button type="button" data-tab="overview">Overview</button>
+        <button type="button" data-tab="websites">Websites</button>
+        <button type="button" data-tab="customers">Customers</button>
+        <button type="button" data-tab="reports">Reports</button>
+        <button type="button" data-tab="settings">Settings</button>
+      </nav>
+      <form id="search" hidden>
+        <input id="query" type="search" aria-label="Search" placeholder="Search name, email or address">
+        <button class="action" type="submit">Search</button>
+      </form>
+      <div id="view"></div>
+    </div>
+  </main>
+</body>
+</html>
