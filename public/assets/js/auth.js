@@ -38,7 +38,7 @@ async function start() {
   show(linkError || '', Boolean(linkError));
 
   if ((page === 'login' || page === 'signup') && session) {
-    location.replace('/account');
+    location.replace('/dashboard');
     return;
   }
 
@@ -52,7 +52,7 @@ async function start() {
           emailRedirectTo: `${location.origin}/account`,
         },
       }));
-      if (data.session) location.replace('/account');
+      if (data.session) location.replace('/dashboard');
       else {
         form.reset();
         show('Check your email for a confirmation link.');
@@ -63,7 +63,7 @@ async function start() {
   if (page === 'login') {
     onSubmit(async () => {
       check(await supabase.auth.signInWithPassword({ email: value('email'), password: password() }));
-      location.replace('/account');
+      location.replace('/dashboard');
     });
   }
 

@@ -351,6 +351,9 @@ async function start() {
   drawPublish();
   openPage(pages[0]);
   $('edit').hidden = false;
+  // The dashboard's Preview button opens straight into a preview.
+  const view = new URLSearchParams(location.search).get('view');
+  if (view === 'phone' || view === 'desktop') setView(view);
   saveButton.disabled = hasHome;
   const fromCv = new URLSearchParams(location.search).get('from') === 'cv';
   show(fromCv ? 'Your portfolio is ready. Check every section, remove anything private, add your photo, then Publish. Your phone and email will be public.'

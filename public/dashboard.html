@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard — Luswa Sites</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/dashboard.css">
+  <script type="module" src="/assets/js/dashboard.js"></script>
+</head>
+<body class="dash">
+  <header class="dash-bar">
+    <a class="brand" href="/dashboard"><img src="/assets/img/logo.svg" alt="" width="32" height="32"><span>Luswa Sites</span></a>
+    <button id="logout" type="button" hidden>Log out</button>
+  </header>
+  <main class="dash-main">
+    <h1 id="greeting">Dashboard</h1>
+    <p id="message" role="status">Loading…</p>
+
+    <section id="empty" class="panel" hidden>
+      <h2>Create your website</h2>
+      <p>Choose a type and a template. A portfolio can be built from your CV.</p>
+      <a class="action primary" href="/create">Create website</a>
+    </section>
+
+    <div id="site" class="grid" hidden>
+      <section class="panel wide">
+        <div class="title-row"><h2 id="site-name"></h2><span id="badge" class="badge"></span></div>
+        <p id="site-type" class="soft"></p>
+        <p id="notice" class="notice" hidden></p>
+        <p id="url" class="url"></p>
+        <div id="url-actions" class="actions" hidden>
+          <a id="visit" class="action" target="_blank" rel="noopener">Visit</a>
+          <button id="copy" type="button" class="action">Copy link</button>
+          <a id="share" class="action" target="_blank" rel="noopener">Share on WhatsApp</a>
+        </div>
+        <div id="edit-actions" class="actions">
+          <a id="edit" class="action primary" href="/editor">Edit website</a>
+          <a id="preview" class="action" href="/editor?view=phone">Preview</a>
+        </div>
+      </section>
+
+      <section id="steps-panel" class="panel">
+        <h2>Finish setting up</h2>
+        <ol id="steps" class="steps-list"></ol>
+      </section>
+
+      <section class="panel">
+        <h2>Web address</h2>
+        <p id="domain"></p>
+        <a id="domain-link" class="action" href="/address">Choose address</a>
+        <p class="soft">Your own domain (.com, .co.ke) is a premium feature coming later.</p>
+      </section>
+
+      <section id="settings" class="panel">
+        <h2>Website settings</h2>
+        <form id="rename">
+          <label for="name">Website name</label>
+          <input id="name" name="name" minlength="2" maxlength="60" required>
+          <button class="action" type="submit">Save name</button>
+        </form>
+        <div class="actions">
+          <a class="action" href="/templates">Change template</a>
+          <a class="action" href="/create">Change type or import CV</a>
+        </div>
+        <button id="offline" type="button" class="action danger" hidden>Take website offline</button>
+      </section>
+    </div>
+
+    <div id="always" class="grid" hidden>
+      <section class="panel">
+        <h2>Your plan</h2>
+        <p id="plan" class="big"></p>
+        <ul id="usage" class="usage"></ul>
+        <p class="soft">Premium plans (more websites, your own domain) are coming later. Nothing to pay now.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Account</h2>
+        <p id="email" class="email"></p>
+        <div class="actions">
+          <a class="action" href="/account">Edit profile</a>
+          <a class="action" href="/reset-password">Change password</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
